@@ -9,3 +9,9 @@ Host codeberg.org
     User git
     IdentityFile {{ .chezmoi.homeDir }}/.ssh/codeberg
     IdentitiesOnly yes
+
+Host gitlab.com
+    HostName gitlab.com
+    User git
+    IdentityFile {{ .chezmoi.homeDir }}/.ssh/gitlab
+    IdentitiesOnly yes
