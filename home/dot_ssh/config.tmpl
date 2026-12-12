@@ -21,3 +21,9 @@ Host github-dolphin
     User git
     IdentityFile {{ .chezmoi.homeDir }}/.ssh/github-dolphin
     IdentitiesOnly yes
+
+Host github-zebra
+    HostName github.com
+    User git
+    IdentityFile {{ .chezmoi.homeDir }}/.ssh/github-zebra
+    IdentitiesOnly yes
