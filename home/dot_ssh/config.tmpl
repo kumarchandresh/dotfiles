@@ -15,3 +15,9 @@ Host gitlab.com
     User git
     IdentityFile {{ .chezmoi.homeDir }}/.ssh/gitlab
     IdentitiesOnly yes
+
+Host github-dolphin
+    HostName github.com
+    User git
+    IdentityFile {{ .chezmoi.homeDir }}/.ssh/github-dolphin
+    IdentitiesOnly yes
