@@ -1,4 +1,4 @@
 [Setup]
-Components=ext,ext\shellhere,gitlfs,scalar
+Components=ext,ext\shellhere,gitlfs,windowsterminal,scalar
 SSHOption=ExternalOpenSSH
 CURLOption=WinSSL
