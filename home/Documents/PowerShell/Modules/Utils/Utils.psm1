@@ -15,10 +15,31 @@ function Restore-EnvPath {
     # https://superuser.com/q/867728/1042970
     # Windows is crazy; it prepends system path to user path; which results in
     # system applications taking precedence over user applications.
-    ${env:Path} = @(
+    $env:PATH = @(
         [Environment]::GetEnvironmentVariable('Path', 'User')
         [Environment]::GetEnvironmentVariable('Path', 'Machine')
     ) -join ';'
+}
+
+function Add-EnvPath {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [Parameter()]
+        [ValidateSet('User', 'Machine')]
+        [string]$Scope = 'User'
+    )
+
+    $fullPath = [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($Path)).TrimEnd('\')
+    $envPath = [string][Environment]::GetEnvironmentVariable('Path', $Scope)
+    $entries = @($envPath -split ';' | Where-Object { $_ } | ForEach-Object { $_.Replace('/', '\').TrimEnd('\') })
+
+    if ($entries -notcontains $fullPath) {
+        [Environment]::SetEnvironmentVariable('Path', (($entries + $fullPath) -join ';'), $Scope)
+        Restore-EnvPath
+    }
 }
 
 function Write-Title {

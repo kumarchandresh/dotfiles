@@ -1,0 +1,4 @@
+{{- if eq .chezmoi.os "windows" -}}
+Import-Module -Force '{{ .chezmoi.sourceDir }}/Documents/PowerShell/Modules/Utils'
+Add-EnvPath -Path '%USERPROFILE%\.local\bin'
+{{- end -}}

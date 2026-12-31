@@ -1,0 +1,5 @@
+[".local/bin/git-remote-gcrypt"]
+    type = "file"
+    url = "https://raw.githubusercontent.com/kumarchandresh/git-remote-gcrypt/56898b870db6e02aaaa65f21ef8fb5ee30e60402/git-remote-gcrypt"
+    executable = true
+    checksum.sha256 = "313bf5c38842d0cb9863d7556cec97d310ad9294b985c1664db72c0709bd1d73"
