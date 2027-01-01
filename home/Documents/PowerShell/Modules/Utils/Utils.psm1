@@ -37,7 +37,7 @@ function Add-EnvPath {
     $entries = @($envPath -split ';' | Where-Object { $_ } | ForEach-Object { $_.Replace('/', '\').TrimEnd('\') })
 
     if ($entries -notcontains $fullPath) {
-        [Environment]::SetEnvironmentVariable('Path', (($entries + $fullPath) -join ';'), $Scope)
+        [Environment]::SetEnvironmentVariable('Path', ((@($fullPath) + $entries) -join ';'), $Scope)
         Restore-EnvPath
     }
 }

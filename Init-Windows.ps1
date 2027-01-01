@@ -59,6 +59,7 @@ if ($PSEdition -ne 'Core') {
             'main/chezmoi'
             'main/bitwarden-cli'
             'main/starship'
+            'main/mise'
         ) | Install-ScoopPackage
         Restore-EnvPath
         #endregion
@@ -204,15 +205,7 @@ $ScoopBuckets | Install-ScoopBucket
 # ---------------------------------------------------------------------------
 Write-Title ':: Install user packages'
 
-@(
-    'Google.Antigravity'
-    'Google.AntigravityCLI'
-    'Google.AntigravityIDE'
-    'Microsoft.VisualStudioCode'
-    'LocalSend.LocalSend'
-    'Obsidian.Obsidian'
-    'dotPDN.PaintDotNet'
-) | Install-WinGetPackage
+mise bootstrap
 
 @(
     # Command-line utilities
@@ -220,7 +213,6 @@ Write-Title ':: Install user packages'
     'main/sed'
     'main/gawk'
     'main/less'
-    'main/fastfetch'
     'main/fd'
     'main/fzf'
     'main/ripgrep'
@@ -237,6 +229,16 @@ if (Test-ScoopBucketInstalled private) {
         'private/MonoLisaCode'
     ) | Install-ScoopPackage
 }
+
+@(
+    'Google.Antigravity'
+    'Google.AntigravityCLI'
+    'Google.AntigravityIDE'
+    'Microsoft.VisualStudioCode'
+    'LocalSend.LocalSend'
+    'Obsidian.Obsidian'
+    'dotPDN.PaintDotNet'
+) | Install-WinGetPackage
 
 #region 6 WSL distro
 # ---------------------------------------------------------------------------
