@@ -10,3 +10,14 @@ uv = "latest"
 
 [settings]
 java.shorthand_vendor = "microsoft"
+idiomatic_version_file_enable_tools = [
+    "bun",
+    "go",
+    "java",
+    "node",
+    "npm",
+    "pnpm",
+    "python",
+    "rust",
+    "yarn"
+]

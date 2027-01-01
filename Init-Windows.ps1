@@ -205,7 +205,7 @@ $ScoopBuckets | Install-ScoopBucket
 # ---------------------------------------------------------------------------
 Write-Title ':: Install user packages'
 
-mise bootstrap
+mise bootstrap --upgrade
 
 @(
     # Command-line utilities
