@@ -107,11 +107,6 @@ function Set-EnvVar {
     Set-Item -Path "Env:$Name" -Value $expandedValue
 }
 
-function Write-Title {
-    Write-Host ''
-    Write-Host @args -ForegroundColor Cyan
-}
-
 function Invoke-Step {
     [CmdletBinding()]
     param (
@@ -123,7 +118,7 @@ function Invoke-Step {
     )
 
     Write-Host ''
-    Write-Cyan ">> $Name"
+    Write-Cyan "$([char]0x00BB) $Name"
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     try {
         & $Action
@@ -136,7 +131,7 @@ function Invoke-Step {
         else {
             '{0:0.0}s' -f $sw.Elapsed.TotalSeconds
         }
-        Write-Red "!! $Name failed ($elapsed)"
+        Write-Red "$([char]0x00D7) $Name failed ($elapsed)"
         throw
     }
     $sw.Stop()
@@ -146,7 +141,7 @@ function Invoke-Step {
     else {
         '{0:0.0}s' -f $sw.Elapsed.TotalSeconds
     }
-    Write-Magenta "<< Done ($elapsed)"
+    Write-Magenta "$([char]0x00AB) Done ($elapsed)"
 }
 
 function Write-Blue { Write-Host @args -ForegroundColor Blue }

@@ -52,8 +52,6 @@ else {
     }
 }
 
-Write-Title ':: Update Windows Terminal Themes'
-
 $fetchedSchemes = [System.Collections.Generic.List[object]]::new()
 $fetchedThemes = [System.Collections.Generic.List[object]]::new()
 $hasChanges = $false
