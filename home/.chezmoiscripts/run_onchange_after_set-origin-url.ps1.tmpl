@@ -1,0 +1,27 @@
+{{- if eq .chezmoi.os "windows" -}}
+Import-Module -Force '{{ .chezmoi.sourceDir }}/Documents/PowerShell/Modules/Utils'
+
+if (-not (Test-CommandAvailable git)) {
+    return
+}
+
+$targetUrl = 'git@github.com:kumarchandresh/dotfiles.git'
+$currentUrl = git -C $env:CHEZMOI_WORKING_TREE remote get-url origin 2>$null
+
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($currentUrl)) {
+    return
+}
+
+if ($currentUrl.Trim() -ceq $targetUrl) {
+    Write-Muted '~ chezmoi/origin (already SSH)'
+    return
+}
+
+git -C $env:CHEZMOI_WORKING_TREE remote set-url origin $targetUrl
+if ($LASTEXITCODE -ne 0) {
+    Write-Red 'Failed to set chezmoi origin URL.'
+    exit 1
+}
+
+Write-Green "^ chezmoi/origin ($targetUrl)"
+{{- end -}}
