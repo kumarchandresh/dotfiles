@@ -74,12 +74,17 @@ function Add-EnvPath {
     )
 
     $fullPath = Format-Path $Path
+    $displayPath = Format-Path $fullPath -CollapseHome -ForwardSlash
     $envPath = [string][Environment]::GetEnvironmentVariable('Path', $Scope)
     $entries = @($envPath -split ';' | Where-Object { $_ } | Format-Path)
 
     if ($entries -notcontains $fullPath) {
+        Write-Green "+ env/PATH ($displayPath)"
         [Environment]::SetEnvironmentVariable('Path', ((@($fullPath) + $entries) -join ';'), $Scope)
         Restore-EnvPath
+    }
+    else {
+        Write-Muted "~ env/PATH ($displayPath)"
     }
 }
 
@@ -100,7 +105,16 @@ function Set-EnvVar {
     $expandedValue = [Environment]::ExpandEnvironmentVariables($Value)
     $currentValue = [Environment]::GetEnvironmentVariable($Name, $Scope)
 
-    if ($currentValue -cne $expandedValue) {
+    if ($currentValue -ceq $expandedValue) {
+        Write-Muted "~ env/$Name"
+    }
+    else {
+        if ($null -eq $currentValue) {
+            Write-Green "+ env/$Name"
+        }
+        else {
+            Write-Green "^ env/$Name"
+        }
         [Environment]::SetEnvironmentVariable($Name, $expandedValue, $Scope)
     }
 
