@@ -4,12 +4,16 @@ Import-Module -Force 'posh-git'
 Import-Module -Force 'Terminal-Icons'
 Import-Module -Force 'Utils'
 
-Restore-EnvPath # Changes "Path" precedence
+# Ensure user PATH precedes machine PATH before tool hooks modify it
+Restore-EnvPath
 
+# Replaces global:prompt wholesale; must load before mise and zoxide
 Invoke-Expression (&starship init powershell)
 
+# Wraps global:prompt (updates env before Starship draws); must load after starship
 Invoke-Expression (&mise activate pwsh | Out-String)
 
+# Wraps global:prompt (records dir after Starship draws); must load after starship
 Invoke-Expression (&zoxide init powershell | Out-String)
 
 function cdf {
