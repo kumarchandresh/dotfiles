@@ -1,29 +1,29 @@
 Host github.com
     HostName github.com
     User git
-    IdentityFile {{ .chezmoi.homeDir }}/.ssh/github
+    IdentityFile {{ .chezmoi.homeDir }}/.ssh/github.pub
     IdentitiesOnly yes
 
 Host codeberg.org
     HostName codeberg.org
     User git
-    IdentityFile {{ .chezmoi.homeDir }}/.ssh/codeberg
+    IdentityFile {{ .chezmoi.homeDir }}/.ssh/codeberg.pub
     IdentitiesOnly yes
 
 Host gitlab.com
     HostName gitlab.com
     User git
-    IdentityFile {{ .chezmoi.homeDir }}/.ssh/gitlab
+    IdentityFile {{ .chezmoi.homeDir }}/.ssh/gitlab.pub
     IdentitiesOnly yes
 
 Host github-dolphin
     HostName github.com
     User git
-    IdentityFile {{ .chezmoi.homeDir }}/.ssh/github-dolphin
+    IdentityFile {{ .chezmoi.homeDir }}/.ssh/github-dolphin.pub
     IdentitiesOnly yes
 
 Host github-zebra
     HostName github.com
     User git
-    IdentityFile {{ .chezmoi.homeDir }}/.ssh/github-zebra
+    IdentityFile {{ .chezmoi.homeDir }}/.ssh/github-zebra.pub
     IdentitiesOnly yes

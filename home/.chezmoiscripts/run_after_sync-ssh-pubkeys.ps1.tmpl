@@ -1,0 +1,58 @@
+{{- if eq .chezmoi.os "windows" -}}
+Import-Module -Force '{{ .chezmoi.sourceDir }}/Documents/PowerShell/Modules/Utils'
+
+if (-not (Test-CommandAvailable ssh-add)) {
+    return
+}
+
+$agentKeys = @(ssh-add -L 2>$null)
+if ($LASTEXITCODE -ne 0 -or $agentKeys.Count -eq 0) {
+    Write-Muted '~ ssh/pubkeys (agent unavailable or locked)'
+    return
+}
+
+$keyMap = @{
+    'ssh:github/personal'   = 'github.pub'
+    'ssh:codeberg/personal' = 'codeberg.pub'
+    'ssh:gitlab/personal'   = 'gitlab.pub'
+    'ssh:github/dolphin'    = 'github-dolphin.pub'
+    'ssh:github/zebra'      = 'github-zebra.pub'
+}
+
+$sshDir = Join-Path $HOME '.ssh'
+if (-not (Test-Path -LiteralPath $sshDir)) {
+    $null = New-Item -ItemType Directory -Path $sshDir -Force
+}
+
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+
+foreach ($line in $agentKeys) {
+    if ($line -notmatch '^(\S+\s+\S+)\s+(.+)$') {
+        continue
+    }
+
+    $comment = $Matches[2].Trim()
+    if (-not $keyMap.ContainsKey($comment)) {
+        continue
+    }
+
+    $fileName = $keyMap[$comment]
+    $targetPath = Join-Path $sshDir $fileName
+    $content = $line.Trim()
+    $existing = if (Test-Path -LiteralPath $targetPath) {
+        (Get-Content -LiteralPath $targetPath -Raw).Trim()
+    }
+
+    if ($existing -ceq $content) {
+        Write-Muted "~ ssh/$fileName"
+    }
+    elseif ($null -ne $existing) {
+        [IO.File]::WriteAllText($targetPath, "$content`n", $utf8NoBom)
+        Write-Green "^ ssh/$fileName"
+    }
+    else {
+        [IO.File]::WriteAllText($targetPath, "$content`n", $utf8NoBom)
+        Write-Green "+ ssh/$fileName"
+    }
+}
+{{- end -}}

@@ -146,6 +146,22 @@ if ($PSEdition -ne 'Core') {
             Update-Wsl
         }
 
+        $sshAgent = Get-Service -Name 'ssh-agent' -ErrorAction SilentlyContinue
+        if ($sshAgent) {
+            if ($sshAgent.Status -ne 'Stopped' -or $sshAgent.StartType -ne 'Disabled') {
+                Write-Green '- Service/ssh-agent (disable for Bitwarden SSH agent)'
+                if ($sshAgent.Status -ne 'Stopped') {
+                    Stop-Service -Name 'ssh-agent' -Force
+                }
+                if ($sshAgent.StartType -ne 'Disabled') {
+                    Set-Service -Name 'ssh-agent' -StartupType Disabled
+                }
+            }
+            else {
+                Write-Muted '~ Service/ssh-agent (disabled)'
+            }
+        }
+
         if ($pendingReboot) {
             exit 3010
         }
@@ -172,6 +188,10 @@ if (Test-WslAvailable) {
 #region 5 Dotfiles
 # ---------------------------------------------------------------------------
 Write-Title ':: Sync dotfiles & Scoop buckets'
+
+Install-WinGetPackage 'Bitwarden.Bitwarden'
+
+$null = Wait-BitwardenSshAgent
 
 $bwStatus = Unlock-Bitwarden
 if ($bwStatus -eq 'Failed') {
