@@ -112,6 +112,42 @@ function Write-Title {
     Write-Host @args -ForegroundColor Cyan
 }
 
+function Invoke-Step {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory, Position = 0)]
+        [string]$Name,
+
+        [Parameter(Mandatory, Position = 1)]
+        [scriptblock]$Action
+    )
+
+    Write-Title ":: $Name"
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    try {
+        & $Action
+    }
+    catch {
+        $sw.Stop()
+        $elapsed = if ($sw.Elapsed.TotalMinutes -ge 1) {
+            '{0}m {1:0.0}s' -f [math]::Floor($sw.Elapsed.TotalMinutes), ($sw.Elapsed.TotalSeconds % 60)
+        }
+        else {
+            '{0:0.0}s' -f $sw.Elapsed.TotalSeconds
+        }
+        Write-Red "! $Name failed ($elapsed)"
+        throw
+    }
+    $sw.Stop()
+    $elapsed = if ($sw.Elapsed.TotalMinutes -ge 1) {
+        '{0}m {1:0.0}s' -f [math]::Floor($sw.Elapsed.TotalMinutes), ($sw.Elapsed.TotalSeconds % 60)
+    }
+    else {
+        '{0:0.0}s' -f $sw.Elapsed.TotalSeconds
+    }
+    Write-DarkCyan "Done ($elapsed)"
+}
+
 function Write-Blue { Write-Host @args -ForegroundColor Blue }
 function Write-Cyan { Write-Host @args -ForegroundColor Cyan }
 function Write-Text { Write-Host @args -ForegroundColor Gray }

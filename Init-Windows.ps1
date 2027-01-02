@@ -30,64 +30,73 @@ if ($PSEdition -ne 'Core') {
         # ----------------------------------------------------------------------
         #region 1 Scoop
         # ----------------------------------------------------------------------
-        Write-Title ':: Bootstrap Scoop'
-        if (-not (Test-CommandAvailable scoop)) {
-            Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
-        }
-        else {
-            scoop update | Out-Host
+        Invoke-Step 'Bootstrap Scoop' {
+            if (-not (Test-CommandAvailable scoop)) {
+                Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+            }
+            else {
+                scoop update | Out-Host
+            }
+
+            if ((scoop config scoop_branch) -ne 'develop') {
+                $null = scoop config scoop_branch develop
+            }
+
+            if ((scoop config aria2-warning-enabled) -ne $false) {
+                $null = scoop config aria2-warning-enabled false
+            }
         }
 
-        if ((scoop config scoop_branch) -ne 'develop') {
-            $null = scoop config scoop_branch develop
+        Invoke-Step 'Install pre-requisite Scoop packages' {
+            @(
+                'main/aria2'
+                'main/7zip'
+                'main/innounp'
+                'main/lessmsi'
+                'main/dark'
+                'main/winget-ps'
+                'main/pwsh'
+                'main/gsudo'
+                'main/chezmoi'
+                'main/bitwarden-cli'
+                'main/starship'
+                'main/mise'
+            ) | Install-ScoopPackage
+            Restore-EnvPath
         }
-
-        if ((scoop config aria2-warning-enabled) -ne $false) {
-            $null = scoop config aria2-warning-enabled false
-        }
-
-        @(
-            'main/aria2'
-            'main/7zip'
-            'main/innounp'
-            'main/lessmsi'
-            'main/dark'
-            'main/winget-ps'
-            'main/pwsh'
-            'main/gsudo'
-            'main/chezmoi'
-            'main/bitwarden-cli'
-            'main/starship'
-            'main/mise'
-        ) | Install-ScoopPackage
-        Restore-EnvPath
         #endregion
 
         # ----------------------------------------------------------------------
         #region 2 WinGet
         # ----------------------------------------------------------------------
-        Write-Title ':: Bootstrap WinGet'
-    
-        Import-Module -Force 'Microsoft.WinGet.Client'
-        try {
-            Assert-WinGetPackageManager -Latest -ErrorAction Stop
+        Invoke-Step 'Bootstrap WinGet' {
+            Import-Module -Force 'Microsoft.WinGet.Client'
+            try {
+                Assert-WinGetPackageManager -Latest -ErrorAction Stop
+            }
+            catch {
+                Repair-WinGetPackageManager -Latest -Force
+                Restore-EnvPath
+            }
         }
-        catch {
-            Repair-WinGetPackageManager -Latest -Force
-            Restore-EnvPath
+
+        Invoke-Step 'Install pre-requisite WinGet packages' {
+            @(
+                'Bitwarden.Bitwarden'
+            ) | Install-WinGetPackage
         }
-    
+
         Write-Yellow '! Running as administrator; expect a UAC prompt...'
         & gsudo --integrity High powershell.exe -NoProfile -ExecutionPolicy (Get-ExecutionPolicy) -File $PSCommandPath -SelfExecuted
         $gsudoExitCode = $LASTEXITCODE
-    
+
         if ($gsudoExitCode -notin @(0, 3010)) {
             Write-Red 'Elevated system setup failed.'
             exit 1
         }
-    
+
         Restore-EnvPath
-    
+
         if ($gsudoExitCode -eq 3010) {
             Write-Yellow '! A system restart is required to activate Windows Subsystem for Linux before continuing.'
             $restart = Read-Host 'Restart computer now (y/N)? '
@@ -96,7 +105,7 @@ if ($PSEdition -ne 'Core') {
             }
             exit 0
         }
-    
+
         # Re-launch in PowerShell Core to continue execution
         & pwsh -NoProfile -ExecutionPolicy Bypass -File "$PSCommandPath" -SelfExecuted
         exit $LASTEXITCODE
@@ -106,59 +115,70 @@ if ($PSEdition -ne 'Core') {
         # ----------------------------------------------------------------------
         #region 3 System pkgs
         # ----------------------------------------------------------------------
-        Write-Title ':: Install system packages'
+        Invoke-Step 'Install system packages' {
+            @(
+                'Microsoft.VCRedist.2015+.x64'
+                'Microsoft.VCRedist.2015+.x86'
+                'Git.Git'
+                'Microsoft.VisualStudio.BuildTools'
+            ) | Install-WinGetPackage -Global
 
-        @(
-            'Microsoft.VCRedist.2015+.x64'
-            'Microsoft.VCRedist.2015+.x86'
-            'Git.Git'
-            'Microsoft.VisualStudio.BuildTools'
-        ) | Install-WinGetPackage -Global
-
-        @(
-            'Microsoft.VisualStudio.Workload.VCTools'
-        ) | Install-VisualStudioWorkload -IncludeRecommended
-
-        $pendingReboot = $false
-
-        @(
-            'Microsoft-Windows-Subsystem-Linux'
-            'VirtualMachinePlatform'
-            'HypervisorPlatform'
-        ) | ForEach-Object {
-            $feature = Get-WindowsOptionalFeature -Online -FeatureName $_
-            if ($feature.State -notin @('Enabled', 'EnablePending')) {
-                Write-Green "+ WindowsOptionalFeature/$_"
-                $result = Enable-WindowsOptionalFeature -Online -FeatureName $_ -All -NoRestart
-                if ($result.RestartNeeded) {
-                    $script:pendingReboot = $true
-                }
-            }
-            else {
-                Write-Muted "~ WindowsOptionalFeature/$_"
-                if ($feature.State -eq 'EnablePending') {
-                    $script:pendingReboot = $true
-                }
-            }
+            @(
+                'Microsoft.VisualStudio.Workload.VCTools'
+            ) | Install-VisualStudioWorkload -IncludeRecommended
         }
 
-        if (-not (Test-WslAvailable)) {
-            Update-Wsl
-        }
+        $pendingReboot = Invoke-Step 'Enable Windows features' {
+            $needsReboot = $false
+            $features = @(
+                'Microsoft-Windows-Subsystem-Linux'
+                'VirtualMachinePlatform'
+                'HypervisorPlatform'
+            )
 
-        $sshAgent = Get-Service -Name 'ssh-agent' -ErrorAction SilentlyContinue
-        if ($sshAgent) {
-            if ($sshAgent.Status -ne 'Stopped' -or $sshAgent.StartType -ne 'Disabled') {
-                Write-Green '- Service/ssh-agent (disable for Bitwarden SSH agent)'
-                if ($sshAgent.Status -ne 'Stopped') {
-                    Stop-Service -Name 'ssh-agent' -Force
+            foreach ($featureName in $features) {
+                $feature = Get-WindowsOptionalFeature -Online -FeatureName $featureName
+                if ($feature.State -notin @('Enabled', 'EnablePending')) {
+                    Write-Green "+ WindowsOptionalFeature/$featureName"
+                    $result = Enable-WindowsOptionalFeature -Online -FeatureName $featureName -All -NoRestart
+                    if ($result.RestartNeeded) {
+                        $needsReboot = $true
+                    }
                 }
-                if ($sshAgent.StartType -ne 'Disabled') {
-                    Set-Service -Name 'ssh-agent' -StartupType Disabled
+                else {
+                    Write-Muted "~ WindowsOptionalFeature/$featureName"
+                    if ($feature.State -eq 'EnablePending') {
+                        $needsReboot = $true
+                    }
                 }
             }
-            else {
-                Write-Muted '~ Service/ssh-agent (disabled)'
+
+            if (-not (Test-WslAvailable)) {
+                Update-Wsl
+            }
+
+            return $needsReboot
+        }
+        #endregion
+
+        # ----------------------------------------------------------------------
+        #region 4 Pre-dotfiles
+        # ----------------------------------------------------------------------
+        Invoke-Step 'Disable Windows ssh-agent' {
+            $sshAgent = Get-Service -Name 'ssh-agent' -ErrorAction SilentlyContinue
+            if ($sshAgent) {
+                if ($sshAgent.Status -ne 'Stopped' -or $sshAgent.StartType -ne 'Disabled') {
+                    Write-Green '- Service/ssh-agent (disable for Bitwarden SSH agent)'
+                    if ($sshAgent.Status -ne 'Stopped') {
+                        Stop-Service -Name 'ssh-agent' -Force
+                    }
+                    if ($sshAgent.StartType -ne 'Disabled') {
+                        Set-Service -Name 'ssh-agent' -StartupType Disabled
+                    }
+                }
+                else {
+                    Write-Muted '~ Service/ssh-agent (disabled)'
+                }
             }
         }
 
@@ -167,29 +187,23 @@ if ($PSEdition -ne 'Core') {
         }
 
         exit 0
-        #endregion
     }
 }
 
-# ---------------------------------------------------------------------------
-#region 4 WSL
-# ---------------------------------------------------------------------------
-Write-Title ':: Install WSL Distros'
-
-if (Test-WslAvailable) {
-    @(
-        'archlinux'
-        'Ubuntu'
-    ) | Install-WslDistro
+Invoke-Step 'Install WSL distros' {
+    if (Test-WslAvailable) {
+        @(
+            'archlinux'
+            'Ubuntu'
+        ) | Install-WslDistro
+    }
 }
 #endregion
 
 # ---------------------------------------------------------------------------
 #region 5 Dotfiles
 # ---------------------------------------------------------------------------
-Write-Title ':: Sync dotfiles & Scoop buckets'
-
-Install-WinGetPackage 'Bitwarden.Bitwarden'
+Write-Title ':: Unlock Bitwarden'
 
 $null = Wait-BitwardenSshAgent
 
@@ -199,18 +213,25 @@ if ($bwStatus -eq 'Failed') {
     exit 1
 }
 
+$chezmoiFailed = $false
 try {
-    chezmoi git status *> $null
-    if ($LASTEXITCODE -ne 0) {
-        chezmoi init kumarchandresh --apply --force
+    Invoke-Step 'Sync dotfiles' {
+        chezmoi git status *> $null
+        if ($LASTEXITCODE -ne 0) {
+            chezmoi init kumarchandresh --apply --force
+        }
+        else {
+            chezmoi update --force
+        }
+        if ($LASTEXITCODE -ne 0) {
+            throw 'Chezmoi failed to apply dotfiles.'
+        }
+
+        Restore-EnvPath
     }
-    else {
-        chezmoi update --force
-    }
-    if ($LASTEXITCODE -ne 0) {
-        Write-Red 'Chezmoi failed to apply dotfiles.'
-        exit 1
-    }
+}
+catch {
+    $chezmoiFailed = $true
 }
 finally {
     if ($bwStatus -eq 'Unlocked') {
@@ -218,60 +239,68 @@ finally {
     }
 }
 
-Restore-EnvPath
-
-$ScoopBuckets = @(
-    [PSCustomObject]@{ Name = 'main' },
-    [PSCustomObject]@{ Name = 'extras' },
-    [PSCustomObject]@{ Name = 'versions' },
-    [PSCustomObject]@{ Name = 'java' },
-    [PSCustomObject]@{ Name = 'fonts'; Repo = 'https://github.com/kumarchandresh/scoop-fonts' }
-)
-
-if ("$(ssh -T -o StrictHostKeyChecking=accept-new git@github.com 2>&1)".Contains("You've successfully authenticated")) {
-    $ScoopBuckets += [PSCustomObject]@{ Name = 'private'; Repo = 'git@github.com:kumarchandresh/scoop-private.git' }
+if ($chezmoiFailed) {
+    exit 1
 }
-$ScoopBuckets | Install-ScoopBucket
+
+Invoke-Step 'Sync Scoop buckets' {
+    $ScoopBuckets = @(
+        [PSCustomObject]@{ Name = 'main' },
+        [PSCustomObject]@{ Name = 'extras' },
+        [PSCustomObject]@{ Name = 'versions' },
+        [PSCustomObject]@{ Name = 'java' },
+        [PSCustomObject]@{ Name = 'fonts'; Repo = 'https://github.com/kumarchandresh/scoop-fonts' }
+    )
+
+    if ("$(ssh -T -o StrictHostKeyChecking=accept-new git@github.com 2>&1)".Contains("You've successfully authenticated")) {
+        $ScoopBuckets += [PSCustomObject]@{ Name = 'private'; Repo = 'git@github.com:kumarchandresh/scoop-private.git' }
+    }
+    $ScoopBuckets | Install-ScoopBucket
+}
 #endregion
 
 # ---------------------------------------------------------------------------
 #region 6 User pkgs
 # ---------------------------------------------------------------------------
-Write-Title ':: Install user packages'
-
-@(
-    # Command-line utilities
-    'main/microsoft-coreutils'
-    'main/sed'
-    'main/gawk'
-    'main/less'
-    'main/fd'
-    'main/fzf'
-    'main/ripgrep'
-    'main/zoxide'
-    'main/bat'
-    'main/delta'
-    'main/tlrc'
-    'extras/posh-git'
-    'extras/terminal-icons'
-    'fonts/SymbolsNerdFont'
-) | Install-ScoopPackage
-
-if (Test-ScoopBucketInstalled private) {
+Invoke-Step 'Install Scoop packages' {
     @(
-        'private/MonoLisaCode'
+        # Command-line utilities
+        'main/microsoft-coreutils'
+        'main/sed'
+        'main/gawk'
+        'main/less'
+        'main/fd'
+        'main/fzf'
+        'main/ripgrep'
+        'main/zoxide'
+        'main/bat'
+        'main/delta'
+        'main/tlrc'
+        'extras/posh-git'
+        'extras/terminal-icons'
+        'fonts/SymbolsNerdFont'
     ) | Install-ScoopPackage
+
+    if (Test-ScoopBucketInstalled private) {
+        @(
+            'private/MonoLisaCode'
+        ) | Install-ScoopPackage
+    }
 }
 
-mise bootstrap --upgrade
+Invoke-Step 'Bootstrap mise runtimes' {
+    mise bootstrap --upgrade
+}
 
-@(
-    'Google.Antigravity'
-    'Google.AntigravityCLI'
-    'Google.AntigravityIDE'
-    'Microsoft.VisualStudioCode'
-    'LocalSend.LocalSend'
-    'Obsidian.Obsidian'
-    'dotPDN.PaintDotNet'
-) | Install-WinGetPackage
+Invoke-Step 'Install WinGet packages' {
+    @(
+        'Google.Antigravity'
+        'Google.AntigravityCLI'
+        'Google.AntigravityIDE'
+        'Microsoft.VisualStudioCode'
+        'LocalSend.LocalSend'
+        'Obsidian.Obsidian'
+        'dotPDN.PaintDotNet'
+    ) | Install-WinGetPackage
+}
 #endregion
