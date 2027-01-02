@@ -1,3 +1,5 @@
+[Console]::InputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+
 Import-Module -Force 'posh-git'
 Import-Module -Force 'Terminal-Icons'
 Import-Module -Force 'Utils'

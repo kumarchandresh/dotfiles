@@ -4,10 +4,9 @@ param (
     [switch]$SelfExecuted
 )
 
-# Configure UTF-8 encoding across console streams and pipeline operations
-# https://stackoverflow.com/a/49481797
-$PSDefaultParameterValues['*:Encoding'] = 'utf8'
-$OutputEncoding = [System.Console]::OutputEncoding = [System.Console]::InputEncoding = [System.Text.Encoding]::UTF8
+# Configure BOM-less UTF-8 encoding across console streams and pipeline operations
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+$OutputEncoding = [System.Console]::OutputEncoding = [System.Console]::InputEncoding = $utf8NoBom
 
 Import-Module -Force "$PSScriptRoot/home/Documents/PowerShell/Modules/Utils"
 Import-Module -Force "$PSScriptRoot/home/Documents/PowerShell/Modules/Scoop"
