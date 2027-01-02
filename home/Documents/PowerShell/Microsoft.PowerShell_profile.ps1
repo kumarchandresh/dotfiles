@@ -55,28 +55,6 @@ function zf {
     }
 }
 
-function which ($name) {
-    $path = Get-Command $name -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-        Select-Object -First 1 -ExpandProperty Source
-
-    if (-not $path) {
-        return
-    }
-
-    $path = Format-Path $path -ForwardSlash
-
-    if ($path -match '/mise/shims/') {
-        $path = & mise which $name
-    }
-    elseif ($path -match '/scoop/shims/') {
-        $path = & scoop which $name
-    }
-
-    if ($path) {
-        Format-Path $path -CollapseHome -ForwardSlash
-    }
-}
-
 function glog ($n = 10) {
     git log `
         --max-count=$n `
@@ -84,3 +62,5 @@ function glog ($n = 10) {
         --date=short `
         --format='%C(yellow)%h %C(red)%ad %C(blue)%an%C(green)%d %C(reset)%s'
 }
+
+Set-Alias -Name which -Value Resolve-Command

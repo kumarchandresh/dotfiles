@@ -139,6 +139,66 @@ function Test-CommandAvailable {
     return [bool](Get-Command -Name $Command -ErrorAction SilentlyContinue)
 }
 
+function Resolve-Command {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory, Position = 0)]
+        [string]$Name,
+
+        [Parameter()]
+        [Alias('a')]
+        [switch]$All
+    )
+
+    $commands = Get-Command $Name -All:$All -ErrorAction SilentlyContinue
+    if (-not $All) {
+        $commands = $commands | Select-Object -First 1
+    }
+
+    $seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+
+    foreach ($cmd in $commands) {
+        $output = switch ($cmd.CommandType) {
+            'Alias' {
+                "$($cmd.Name): alias ($($cmd.Definition))"
+            }
+            { $_ -in @('Function', 'Filter') } {
+                "$($cmd.Name): $($cmd.CommandType.ToString().ToLowerInvariant())"
+            }
+            'Cmdlet' {
+                if ($cmd.Source) { "$($cmd.Name): cmdlet ($($cmd.Source))" } else { "$($cmd.Name): cmdlet" }
+            }
+            { $_ -in @('Application', 'ExternalScript') } {
+                $path = Format-Path $cmd.Source -ForwardSlash
+
+                if (($path -match '/mise/shims/') -and (Test-CommandAvailable mise)) {
+                    $resolved = & mise which $Name 2>$null
+                    if ($LASTEXITCODE -eq 0 -and $resolved) {
+                        $path = $resolved
+                    }
+                }
+                elseif ($path -match '/scoop/shims/') {
+                    if ($path -match '\.exe$') {
+                        $shimFile = $path -replace '\.exe$', '.shim'
+                        if ((Test-Path -LiteralPath $shimFile) -and (Get-Content -LiteralPath $shimFile -Raw) -match '(?m)^\s*path\s*=\s*(.+?)\s*$') {
+                            $path = $Matches[1]
+                        }
+                    }
+                    elseif (((Get-Content -LiteralPath $path -TotalCount 2 -ErrorAction SilentlyContinue) -join "`n") -match '(?m)^(?:@rem|#)\s+(.+?)\s*$') {
+                        $path = $Matches[1]
+                    }
+                }
+
+                Format-Path $path -CollapseHome -ForwardSlash
+            }
+        }
+
+        if ($output -and $seen.Add($output)) {
+            $output
+        }
+    }
+}
+
 function Test-WslAvailable {
     [CmdletBinding()]
     [OutputType([bool])]
