@@ -199,6 +199,8 @@ finally {
     }
 }
 
+Restore-EnvPath
+
 $ScoopBuckets = @(
     [PSCustomObject]@{ Name = 'main' },
     [PSCustomObject]@{ Name = 'extras' },

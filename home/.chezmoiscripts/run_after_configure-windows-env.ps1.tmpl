@@ -1,0 +1,11 @@
+{{- if eq .chezmoi.os "windows" -}}
+{{- $miseConfig := include "dot_config/mise/config.toml" | fromToml -}}
+Import-Module -Force '{{ .chezmoi.sourceDir }}/Documents/PowerShell/Modules/Utils'
+
+Add-EnvPath -Path '%LOCALAPPDATA%\mise\shims'
+Add-EnvPath -Path '%USERPROFILE%\.local\bin'
+{{- if and (hasKey $miseConfig "tools") (hasKey $miseConfig.tools "java") (kindIs "string" $miseConfig.tools.java) }}
+
+Set-EnvVar -Name 'JAVA_HOME' -Value '%LOCALAPPDATA%\mise\installs\java\{{ $miseConfig.tools.java }}'
+{{- end }}
+{{- end -}}

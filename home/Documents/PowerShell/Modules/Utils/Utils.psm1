@@ -42,6 +42,30 @@ function Add-EnvPath {
     }
 }
 
+function Set-EnvVar {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory)]
+        [string]$Name,
+
+        [Parameter(Mandatory)]
+        [string]$Value,
+
+        [Parameter()]
+        [ValidateSet('User', 'Machine')]
+        [string]$Scope = 'User'
+    )
+
+    $expandedValue = [Environment]::ExpandEnvironmentVariables($Value)
+    $currentValue = [Environment]::GetEnvironmentVariable($Name, $Scope)
+
+    if ($currentValue -cne $expandedValue) {
+        [Environment]::SetEnvironmentVariable($Name, $expandedValue, $Scope)
+    }
+
+    Set-Item -Path "Env:$Name" -Value $expandedValue
+}
+
 function Write-Title {
     Write-Host ''
     Write-Host @args -ForegroundColor Cyan
