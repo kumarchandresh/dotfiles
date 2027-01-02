@@ -1,6 +1,6 @@
-$SettingsPath = "$PSScriptRoot/../home/AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json"
-
 Import-Module -Force "$PSScriptRoot/../home/Documents/PowerShell/Modules/Utils"
+
+$ThemesDataPath = "$PSScriptRoot/../home/.chezmoidata/terminal-themes.json"
 
 $themes = @(
     @{
@@ -40,12 +40,17 @@ $themes = @(
     }
 )
 
-if (-not (Test-Path -Path $SettingsPath)) {
-    Write-Red "Windows Terminal settings file not found: $SettingsPath"
-    exit 1
+$existingData = if (Test-Path -Path $ThemesDataPath) {
+    Get-Content -Path $ThemesDataPath -Raw | ConvertFrom-Json
 }
-
-$settings = Get-Content -Path $SettingsPath -Raw | ConvertFrom-Json
+else {
+    [PSCustomObject]@{
+        terminal = [PSCustomObject]@{
+            schemes = @()
+            themes  = @()
+        }
+    }
+}
 
 Write-Title ':: Update Windows Terminal Themes'
 
@@ -61,8 +66,8 @@ foreach ($t in $themes) {
         $fetchedSchemes.Add($scheme)
         $fetchedThemes.Add($theme)
 
-        $existingScheme = $settings.schemes | Where-Object { $_.name -eq $scheme.name }
-        $existingTheme = $settings.themes  | Where-Object { $_.name -eq $theme.name }
+        $existingScheme = $existingData.terminal.schemes | Where-Object { $_.name -eq $scheme.name }
+        $existingTheme = $existingData.terminal.themes | Where-Object { $_.name -eq $theme.name }
 
         if ($existingScheme -and $existingTheme -and (Test-JsonEqual $existingScheme $scheme) -and (Test-JsonEqual $existingTheme $theme)) {
             Write-Muted "~ terminal/theme/$($t.Name)"
@@ -81,9 +86,17 @@ foreach ($t in $themes) {
     }
 }
 
-$settings.schemes = $fetchedSchemes
-$settings.themes = $fetchedThemes
+$updatedData = [ordered]@{
+    terminal = [ordered]@{
+        schemes = $fetchedSchemes
+        themes  = $fetchedThemes
+    }
+}
 
-if ($hasChanges -or (-not (Test-JsonEqual (Get-Content -Path $SettingsPath -Raw) $settings))) {
-    $settings | ConvertTo-Json -Depth 10 | Set-Content -Path $SettingsPath -Encoding UTF8
+if ($hasChanges -or (-not (Test-Path -Path $ThemesDataPath)) -or (-not (Test-JsonEqual (Get-Content -Path $ThemesDataPath -Raw) $updatedData))) {
+    $parentDir = Split-Path -Path $ThemesDataPath -Parent
+    if (-not (Test-Path -Path $parentDir)) {
+        $null = New-Item -ItemType Directory -Path $parentDir -Force
+    }
+    $updatedData | ConvertTo-Json -Depth 10 | Set-Content -Path $ThemesDataPath -Encoding UTF8
 }
