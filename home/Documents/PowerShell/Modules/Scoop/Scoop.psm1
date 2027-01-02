@@ -27,6 +27,15 @@ function Install-ScoopPackage {
         [switch]$Global
     )
 
+    begin {
+        $outdated = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        foreach ($item in @(scoop status --local 6>$null)) {
+            if ($item -and $item.Name -and $item.'Latest Version' -and ($item.Info -notmatch 'Held package|Pinned')) {
+                $null = $outdated.Add($item.Name)
+            }
+        }
+    }
+
     process {
 
         switch -Regex ($Package) {
@@ -57,6 +66,12 @@ function Install-ScoopPackage {
         }
 
         $installed = Test-ScoopPackageInstalled $name
+
+        if ($installed -and (-not $outdated.Contains($name))) {
+            Write-Muted "~ scoop/$Package"
+            return
+        }
+
         $arguments = @(if ($installed) { 'update' } else { 'install' })
         if ($Global) {
             $arguments += '--global'
@@ -64,21 +79,13 @@ function Install-ScoopPackage {
         $arguments += $Package
 
         if ($installed) {
-            $output = (& scoop @arguments *>&1 | Out-String)
-            if ($output -match '\(latest version\)') {
-                Write-Muted "~ scoop/$Package"
-            }
-            else {
-                Write-Green "^ scoop/$Package"
-                Write-Muted "$([char]0x203A) scoop $($arguments -join ' ')"
-                if ($output) { $output.Trim() | Out-Host }
-            }
+            Write-Green "^ scoop/$Package"
         }
         else {
             Write-Green "+ scoop/$Package"
-            Write-Muted "$([char]0x203A) scoop $($arguments -join ' ')"
-            & scoop @arguments | Out-Host
         }
+        Write-Muted "$([char]0x203A) scoop $($arguments -join ' ')"
+        & scoop @arguments | Out-Host
     }
 }
 
