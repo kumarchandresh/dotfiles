@@ -8,6 +8,47 @@ function Test-ProcessElevated {
     return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
+function Format-Path {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param (
+        [Parameter(Mandatory, ValueFromPipeline, Position = 0)]
+        [string]$Path,
+
+        [Parameter()]
+        [switch]$CollapseHome,
+
+        [Parameter()]
+        [switch]$ForwardSlash
+    )
+
+    begin {
+        $normalizedHome = [IO.Path]::GetFullPath($HOME).TrimEnd('\')
+        $homePattern = '^' + [regex]::Escape($normalizedHome) + '(?=$|\\)'
+    }
+
+    process {
+        $result = [Environment]::ExpandEnvironmentVariables($Path).Trim().Trim('"')
+        $result = $result -replace '^~(?=$|[\\/])', $normalizedHome
+
+        try {
+            if ([IO.Path]::IsPathRooted($result)) {
+                $result = [IO.Path]::GetFullPath($result)
+            }
+        }
+        catch {}
+
+        $result = $result.Replace('/', '\')
+        if ($result -notmatch '^[a-zA-Z]:\\$') {
+            $result = $result.TrimEnd('\')
+        }
+
+        if ($CollapseHome) { $result = $result -replace $homePattern, '~' }
+        if ($ForwardSlash) { $result = $result.Replace('\', '/') }
+        return $result
+    }
+}
+
 function Restore-EnvPath {
     [CmdletBinding()]
     param ()
@@ -32,9 +73,9 @@ function Add-EnvPath {
         [string]$Scope = 'User'
     )
 
-    $fullPath = [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($Path)).TrimEnd('\')
+    $fullPath = Format-Path $Path
     $envPath = [string][Environment]::GetEnvironmentVariable('Path', $Scope)
-    $entries = @($envPath -split ';' | Where-Object { $_ } | ForEach-Object { $_.Replace('/', '\').TrimEnd('\') })
+    $entries = @($envPath -split ';' | Where-Object { $_ } | Format-Path)
 
     if ($entries -notcontains $fullPath) {
         [Environment]::SetEnvironmentVariable('Path', ((@($fullPath) + $entries) -join ';'), $Scope)
