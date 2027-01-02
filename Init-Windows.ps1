@@ -12,6 +12,7 @@ $OutputEncoding = [System.Console]::OutputEncoding = [System.Console]::InputEnco
 Import-Module -Force "$PSScriptRoot/home/Documents/PowerShell/Modules/Utils"
 Import-Module -Force "$PSScriptRoot/home/Documents/PowerShell/Modules/Scoop"
 Import-Module -Force "$PSScriptRoot/home/Documents/PowerShell/Modules/WinGet"
+Import-Module -Force "$PSScriptRoot/home/Documents/PowerShell/Modules/VisualStudio"
 Import-Module -Force "$PSScriptRoot/home/Documents/PowerShell/Modules/Bitwarden"
 Import-Module -Force "$PSScriptRoot/home/Documents/PowerShell/Modules/WSL"
 
@@ -117,6 +118,10 @@ if ($PSEdition -ne 'Core') {
             'Git.Git'
             'Microsoft.VisualStudio.BuildTools'
         ) | Install-WinGetPackage -Global
+
+        @(
+            'Microsoft.VisualStudio.Workload.VCTools'
+        ) | Install-VisualStudioWorkload -IncludeRecommended
 
         $pendingReboot = $false
 

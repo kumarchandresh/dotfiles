@@ -1,5 +1,0 @@
---passive
---wait
---norestart
---add Microsoft.VisualStudio.Workload.VCTools
---includeRecommended
