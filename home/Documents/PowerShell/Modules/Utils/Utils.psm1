@@ -122,7 +122,8 @@ function Invoke-Step {
         [scriptblock]$Action
     )
 
-    Write-Title ":: $Name"
+    Write-Host ''
+    Write-Cyan ">> $Name"
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     try {
         & $Action
@@ -135,7 +136,7 @@ function Invoke-Step {
         else {
             '{0:0.0}s' -f $sw.Elapsed.TotalSeconds
         }
-        Write-Red "! $Name failed ($elapsed)"
+        Write-Red "!! $Name failed ($elapsed)"
         throw
     }
     $sw.Stop()
@@ -145,7 +146,7 @@ function Invoke-Step {
     else {
         '{0:0.0}s' -f $sw.Elapsed.TotalSeconds
     }
-    Write-DarkCyan "Done ($elapsed)"
+    Write-Magenta "<< Done ($elapsed)"
 }
 
 function Write-Blue { Write-Host @args -ForegroundColor Blue }

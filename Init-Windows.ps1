@@ -203,13 +203,19 @@ Invoke-Step 'Install WSL distros' {
 # ---------------------------------------------------------------------------
 #region 5 Dotfiles
 # ---------------------------------------------------------------------------
-Write-Title ':: Unlock Bitwarden'
+try {
+    $bwStatus = Invoke-Step 'Unlock Bitwarden' {
+        $null = Wait-BitwardenSshAgent
 
-$null = Wait-BitwardenSshAgent
+        $status = Unlock-Bitwarden
+        if ($status -eq 'Failed') {
+            throw 'Bitwarden vault is locked; cannot apply dotfiles.'
+        }
 
-$bwStatus = Unlock-Bitwarden
-if ($bwStatus -eq 'Failed') {
-    Write-Red 'Bitwarden vault is locked; cannot apply dotfiles.'
+        return $status
+    }
+}
+catch {
     exit 1
 }
 
