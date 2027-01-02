@@ -233,6 +233,7 @@ Write-Title ':: Install user packages'
     'main/bat'
     'main/delta'
     'main/tlrc'
+    'extras/posh-git'
     'extras/terminal-icons'
     'fonts/SymbolsNerdFont'
 ) | Install-ScoopPackage
