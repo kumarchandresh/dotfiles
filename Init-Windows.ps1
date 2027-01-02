@@ -28,9 +28,8 @@ if (($PSEdition -eq 'Core') -and (-not $SelfExecuted)) {
 
 if ($PSEdition -ne 'Core') {
     if (-not (Test-ProcessElevated)) {
-        #region 1 Scoop
         # ----------------------------------------------------------------------
-        # Bootstrap Scoop
+        #region 1 Scoop
         # ----------------------------------------------------------------------
         Write-Title ':: Bootstrap Scoop'
         if (-not (Test-CommandAvailable scoop)) {
@@ -65,9 +64,8 @@ if ($PSEdition -ne 'Core') {
         Restore-EnvPath
         #endregion
 
-        #region 2 WinGet
         # ----------------------------------------------------------------------
-        # Bootstrap WinGet
+        #region 2 WinGet
         # ----------------------------------------------------------------------
         Write-Title ':: Bootstrap WinGet'
     
@@ -106,9 +104,8 @@ if ($PSEdition -ne 'Core') {
         #endregion
     }
     else {
-        #region 3 System pkgs
         # ----------------------------------------------------------------------
-        # Install system packages
+        #region 3 System pkgs
         # ----------------------------------------------------------------------
         Write-Title ':: Install system packages'
 
@@ -159,9 +156,21 @@ if ($PSEdition -ne 'Core') {
     }
 }
 
-#region 4 Dotfiles
 # ---------------------------------------------------------------------------
-# Sync dotfiles & Scoop buckets
+#region 4 WSL
+# ---------------------------------------------------------------------------
+Write-Title ':: Install WSL Distros'
+
+if (Test-WslAvailable) {
+    @(
+        'archlinux'
+        'Ubuntu'
+    ) | Install-WslDistro
+}
+#endregion
+
+# ---------------------------------------------------------------------------
+#region 5 Dotfiles
 # ---------------------------------------------------------------------------
 Write-Title ':: Sync dotfiles & Scoop buckets'
 
@@ -204,13 +213,10 @@ if ("$(ssh -T -o StrictHostKeyChecking=accept-new git@github.com 2>&1)".Contains
 $ScoopBuckets | Install-ScoopBucket
 #endregion
 
-#region 5 User pkgs
 # ---------------------------------------------------------------------------
-# Install user packages
+#region 6 User pkgs
 # ---------------------------------------------------------------------------
 Write-Title ':: Install user packages'
-
-mise bootstrap --upgrade
 
 @(
     # Command-line utilities
@@ -235,6 +241,8 @@ if (Test-ScoopBucketInstalled private) {
     ) | Install-ScoopPackage
 }
 
+mise bootstrap --upgrade
+
 @(
     'Google.Antigravity'
     'Google.AntigravityCLI'
@@ -244,16 +252,4 @@ if (Test-ScoopBucketInstalled private) {
     'Obsidian.Obsidian'
     'dotPDN.PaintDotNet'
 ) | Install-WinGetPackage
-
-#region 6 WSL distro
-# ---------------------------------------------------------------------------
-# Install WSL Distro
-# ---------------------------------------------------------------------------
-Write-Title ':: Install WSL Distro'
-
-if (Test-WslAvailable) {
-    @(
-        'archlinux'
-    ) | Install-WslDistro
-}
 #endregion

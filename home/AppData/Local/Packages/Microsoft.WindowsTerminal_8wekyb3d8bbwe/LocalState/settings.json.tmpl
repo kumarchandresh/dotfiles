@@ -1,3 +1,16 @@
+{{- $wslGuids := dict -}}
+{{- if eq .chezmoi.os "windows" -}}
+{{-   range (glob (joinPath .chezmoi.homeDir "AppData/Local/Microsoft/Windows Terminal/Fragments/Microsoft.WSL/*.json")) -}}
+{{-     $frag := include . | fromJson -}}
+{{-     if hasKey $frag "profiles" -}}
+{{-       range $frag.profiles -}}
+{{-         if and (hasKey . "name") (hasKey . "guid") -}}
+{{-           $_ := set $wslGuids .name .guid -}}
+{{-         end -}}
+{{-       end -}}
+{{-     end -}}
+{{-   end -}}
+{{- end -}}
 {
   "$help": "https://aka.ms/terminal-documentation",
   "$schema": "https://aka.ms/terminal-profiles-schema",
@@ -47,6 +60,16 @@
         "name": "Git Bash",
         "source": "Git"
       },
+      {{- range (list "Ubuntu" "archlinux") }}
+      {{-   if hasKey $wslGuids . }}
+      {
+        "guid": {{ index $wslGuids . | quote }},
+        "hidden": false,
+        "name": {{ . | quote }},
+        "source": "Microsoft.WSL"
+      },
+      {{-   end }}
+      {{- end }}
       {
         "commandline": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
         "guid": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
